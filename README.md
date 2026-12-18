@@ -32,6 +32,7 @@ It runs fully in your browser. There is nothing to install. The physics, speed, 
 - 🌤️ Colorful background and scenery
 - 🎮 Keyboard, mouse and touch controls
 - 📱 Works on desktop and mobile
+- 🖥️ Fills almost the whole screen and keeps the 4:3 game ratio
 - ⚡ Lightweight: one single HTML file, no build steps
 
 ## Controls
