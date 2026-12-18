@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Flappy Bird web version - game by David_Lachtan" />
+  <meta name="description" content="Flappy Bird web version - a browser port of the Python/Pygame game by David_Lachtan." />
   <title>Flappy Bird</title>
   <style>
     html, body {
@@ -53,6 +53,11 @@
       -webkit-tap-highlight-color: transparent;
       -webkit-appearance: none;
       appearance: none;
+    }
+
+    body.fullscreen #game {
+      border-radius: 0;
+      box-shadow: none;
     }
   </style>
 </head>
@@ -242,7 +247,7 @@
     (function () {
       "use strict";
 
-      const WIDTH = 800;
+      const WIDTH_BASE = 800;
       const HEIGHT = 600;
 
       const SKY = "#69beeb";
@@ -257,7 +262,12 @@
       const CLOUD = "#87d2f5";
 
       const GROUND_HEIGHT = 80;
-      const BIRD_X = 190;
+      let WIDTH = WIDTH_BASE;
+      let BIRD_X = 190;
+      let scaleX = 1;
+      let scaleY = 1;
+      let textScale = 1;
+      const SMALL_TEXT_WIDTH = 620;
       const PIPE_WIDTH = 82;
       const PIPE_GAP = 185;
       const PIPE_INTERVAL = 1450;
@@ -272,27 +282,80 @@
       const ctx = canvas.getContext("2d");
 
       const DPR = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = WIDTH * DPR;
-      canvas.height = HEIGHT * DPR;
+      const smallPointer = window.matchMedia
+        ? window.matchMedia("(hover: none) and (pointer: coarse)")
+        : null;
+      let game = null;
 
       function resize() {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const scale = Math.min(vw / WIDTH, vh / HEIGHT);
+        const vw = Math.max(1, window.innerWidth);
+        const vh = Math.max(1, window.innerHeight);
+        const full = !!(smallPointer && smallPointer.matches);
+        const oldWidth = WIDTH;
+        let cssW;
+        let cssH;
 
-        canvas.style.width = Math.floor(WIDTH * scale) + "px";
-        canvas.style.height = Math.floor(HEIGHT * scale) + "px";
+        if (full) {
+          // Mobile: fill the whole screen, no gaps.
+          cssW = vw;
+          cssH = vh;
+          scaleY = cssH / HEIGHT;
+          scaleX = scaleY;
+          WIDTH = cssW / scaleX;
+          BIRD_X = Math.min(190, WIDTH * 0.28);
+        } else {
+          // Desktop: fit the screen, then make it a bit smaller.
+          const fit = Math.min(vw / WIDTH_BASE, vh / HEIGHT) * 0.82;
+          cssW = Math.max(1, Math.round(WIDTH_BASE * fit));
+          cssH = Math.max(1, Math.round(HEIGHT * fit));
+          WIDTH = WIDTH_BASE;
+          BIRD_X = 190;
+          scaleX = cssW / WIDTH;
+          scaleY = cssH / HEIGHT;
+        }
+
+        textScale = Math.min(1, WIDTH / SMALL_TEXT_WIDTH);
+
+        if (document.body && document.body.classList) {
+          document.body.classList.toggle("fullscreen", full);
+        }
+
+        canvas.style.width = cssW + "px";
+        canvas.style.height = cssH + "px";
+
+        const bw = Math.max(1, Math.round(cssW * DPR));
+        const bh = Math.max(1, Math.round(cssH * DPR));
+
+        if (canvas.width !== bw || canvas.height !== bh) {
+          canvas.width = bw;
+          canvas.height = bh;
+        }
+
+        if (game) {
+          game.onResize(oldWidth);
+        }
       }
 
       window.addEventListener("resize", resize);
       if (window.visualViewport) {
         window.visualViewport.addEventListener("resize", resize);
       }
+      if (smallPointer && smallPointer.addEventListener) {
+        smallPointer.addEventListener("change", resize);
+      }
       resize();
 
-      const fontBig = "bold 56px Arial, Helvetica, sans-serif";
-      const fontMid = "bold 32px Arial, Helvetica, sans-serif";
-      const fontSmall = "24px Arial, Helvetica, sans-serif";
+      function fontBig() {
+        return "bold " + Math.round(56 * textScale) + "px Arial, Helvetica, sans-serif";
+      }
+
+      function fontMid() {
+        return "bold " + Math.round(32 * textScale) + "px Arial, Helvetica, sans-serif";
+      }
+
+      function fontSmall() {
+        return Math.round(24 * textScale) + "px Arial, Helvetica, sans-serif";
+      }
 
       const State = {
         START: "start",
@@ -500,6 +563,17 @@
           }
         }
 
+        onResize(oldWidth) {
+          this.bird.x = BIRD_X;
+
+          if (Math.abs(oldWidth - WIDTH) > 0.5) {
+            const shift = WIDTH - oldWidth;
+            for (const pipe of this.pipes) {
+              pipe.x += shift;
+            }
+          }
+        }
+
         reset() {
           this.bird = new Bird();
           this.pipes = [];
@@ -627,7 +701,7 @@
         }
 
         drawScore() {
-          ctx.font = fontBig;
+          ctx.font = fontBig();
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
 
@@ -639,26 +713,26 @@
         }
 
         drawStartScreen() {
-          this.drawTextCenter("Flappy Bird!", fontBig, 180);
-          this.drawTextCenter("Space / Tap = start / jump", fontMid, 260);
-          this.drawTextRight("(Made by David_Lachtan)", fontSmall, 215);
+          this.drawTextCenter("Flappy Bird!", fontBig(), 180);
+          this.drawTextCenter("Space / Tap = start / jump", fontMid(), 260);
+          this.drawTextRight("(Made by David_Lachtan)", fontSmall(), 215);
         }
 
         drawGameOverScreen() {
           ctx.fillStyle = "rgba(0, 0, 0, 0.37)";
           ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-          this.drawTextCenter("Game Over!", fontBig, 190);
-          this.drawTextCenter("Score: " + this.score, fontMid, 260);
-          this.drawTextCenter("High Score: " + this.bestScore, fontMid, 305);
+          this.drawTextCenter("Game Over!", fontBig(), 190);
+          this.drawTextCenter("Score: " + this.score, fontMid(), 260);
+          this.drawTextCenter("High Score: " + this.bestScore, fontMid(), 305);
 
           if (this.restartTimer <= 0) {
-            this.drawTextCenter("Space / Tap = Restart", fontSmall, 365);
+            this.drawTextCenter("Space / Tap = Restart", fontSmall(), 365);
           }
         }
 
         draw() {
-          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          ctx.setTransform(DPR * scaleX, 0, 0, DPR * scaleY, 0, 0);
 
           this.drawBackground();
 
@@ -700,7 +774,7 @@
         }
       }
 
-      const game = new Game();
+      game = new Game();
 
       window.addEventListener("keydown", function (event) {
         if (event.code === "Space" || event.code === "ArrowUp") {
