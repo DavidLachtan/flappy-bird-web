@@ -712,22 +712,27 @@
           ctx.fillText(String(this.score), Math.floor(WIDTH / 2), 58);
         }
 
+        textY(y) {
+          const center = HEIGHT / 2;
+          return center + (y - center) * textScale;
+        }
+
         drawStartScreen() {
-          this.drawTextCenter("Flappy Bird!", fontBig(), 180);
-          this.drawTextCenter("Space / Tap = start / jump", fontMid(), 260);
-          this.drawTextRight("(Made by David_Lachtan)", fontSmall(), 215);
+          this.drawTextCenter("Flappy Bird!", fontBig(), this.textY(180));
+          this.drawTextCenter("Space / Tap = start / jump", fontMid(), this.textY(260));
+          this.drawTextRight("(Made by David_Lachtan)", fontSmall(), this.textY(215));
         }
 
         drawGameOverScreen() {
           ctx.fillStyle = "rgba(0, 0, 0, 0.37)";
           ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-          this.drawTextCenter("Game Over!", fontBig(), 190);
-          this.drawTextCenter("Score: " + this.score, fontMid(), 260);
-          this.drawTextCenter("High Score: " + this.bestScore, fontMid(), 305);
+          this.drawTextCenter("Game Over!", fontBig(), this.textY(190));
+          this.drawTextCenter("Score: " + this.score, fontMid(), this.textY(260));
+          this.drawTextCenter("High Score: " + this.bestScore, fontMid(), this.textY(305));
 
           if (this.restartTimer <= 0) {
-            this.drawTextCenter("Space / Tap = Restart", fontSmall(), 365);
+            this.drawTextCenter("Space / Tap = Restart", fontSmall(), this.textY(365));
           }
         }
 
